@@ -105,8 +105,21 @@ let students = [
 // ── Routes ──────────────────────────────────────────────
 
 // GET /students — return the full list
+
 app.get("/students", (req, res) => {
-  res.json(students);
+  const { q } = req.query;
+
+  const term = String(q ?? "").toLowerCase();
+
+  const results = term
+    ? students.filter(
+        (student) =>
+          student.name.toLowerCase().includes(term) ||
+          student.department.toLowerCase().includes(term),
+      )
+    : students;
+
+  res.json(results);
 });
 
 app.get("/students/:id", (req, res) => {

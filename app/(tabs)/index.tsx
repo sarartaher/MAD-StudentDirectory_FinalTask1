@@ -12,7 +12,8 @@ import StudentItem from "@/components/student-item";
 import { Student } from "@/data/students";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SearchBar from "@/components/search-bar";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/services/api";
 // NEW: import the StudentDetail component to show student details when selected
 import StudentDetail from "@/components/student-detail";
 // NEW (Week 5): read the student list from the global context
@@ -39,7 +40,7 @@ export default function HomeScreen() {
   const debouncedQuery = useDebounce(query, 300);
 
   // NEW (Week 5): read students directly from the global context
-  const { students, isLoading, error } = useStudents();
+  const { students, dispatch, isLoading, error } = useStudents();
 
   // NEW: State 2: the currently selected student (null = none selected)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -59,14 +60,44 @@ export default function HomeScreen() {
   // This is NOT state — it is computed from state.
   // NEW (Week 6): useMemo. Only recomputes when students or debouncedQuery change.
   // Tapping a student (setSelectedStudent) does NOT re-run this.
-  const filtered = useMemo(() => {
-    return students.filter((s) => {
-      return (
-        s.name.toLowerCase().includes(debouncedQuery.toLowerCase()) || // check if name matches query OR
-        s.department.toLowerCase().includes(debouncedQuery.toLowerCase()) // check if department matches query
-      );
-    });
-  }, [students, debouncedQuery]);
+  const isFirstSearch = useRef(true);
+
+  useEffect(() => {
+    // Skip the first search because context already loads all students
+    if (isFirstSearch.current) {
+      isFirstSearch.current = false;
+      return;
+    }
+
+    let cancelled = false;
+
+    const searchStudents = async () => {
+      try {
+        const response = await api.get<Student[]>("/students", {
+          params: {
+            q: debouncedQuery,
+          },
+        });
+
+        if (!cancelled) {
+          dispatch({
+            type: "LOAD",
+            payload: response.data,
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Search error:", error);
+        }
+      }
+    };
+
+    searchStudents();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery, dispatch]);
 
   // NEW (Week 7): show a spinner while AsyncStorage is loading.
   // This guard sits after every hook, so the hook order never changes.
@@ -119,7 +150,7 @@ export default function HomeScreen() {
       <SearchBar ref={searchRef} value={query} onChangeText={setQuery} />
 
       <FlatList
-        data={filtered}
+        data={students}
         keyExtractor={(item) => item.id}
         // NEW: update the onPress handler to toggle selection and pass isSelected prop to StudentItem
         // and the isSelected prop is used to conditionally style the selected student item in the list (e.g., highlight it)
@@ -132,7 +163,9 @@ export default function HomeScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No students match &quot;{query}&quot;</Text>
+            <Text style={styles.emptyText}>
+              No students match &quot;{query}&quot;
+            </Text>
           </View>
         }
       />
