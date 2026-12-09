@@ -109,6 +109,17 @@ app.get("/students", (req, res) => {
   res.json(students);
 });
 
+app.get("/students/:id", (req, res) => {
+  const id = req.params.id;
+  const student = students.find((s) => s.id === id);
+  if (!student) {
+    return res.status(404).json({
+      error: "Not found",
+    });
+  }
+  res.json(student);
+});
+
 // POST /students — add a new student
 app.post("/students", (req, res) => {
   const { name, studentId, department, bio, skills } = req.body;

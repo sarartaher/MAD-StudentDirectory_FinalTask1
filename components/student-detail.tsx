@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useEffect, useState } from "react";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
 import { api } from "../services/api";
@@ -20,6 +21,25 @@ interface StudentDetailProps {
 export default function StudentDetail({ student }: StudentDetailProps) {
   // Week 5: dispatch is available from the global context
   const { dispatch } = useStudents();
+
+  const [detailStudent, setDetailStudent] = useState<Student>(student);
+
+  useEffect(() => {
+    const fetchStudent = async () => {
+      try {
+        const response = await api.get<Student>(`/students/${student.id}`);
+
+        setDetailStudent(response.data);
+      } catch (error) {
+        showAlert(
+          "Error",
+          "Could not load student details. Is the server running?",
+        );
+      }
+    };
+
+    fetchStudent();
+  }, [student.id]);
 
   const removeStudent = async () => {
     try {
@@ -53,20 +73,20 @@ export default function StudentDetail({ student }: StudentDetailProps) {
   return (
     <View style={styles.card}>
       {/* Header row: name + department */}
-      <Text style={styles.name}>{student.name}</Text>
-      <Text style={styles.department}>{student.department}</Text>
-      <Text style={styles.idBadge}>ID: {student.studentId}</Text>
+      <Text style={styles.name}>{detailStudent.name}</Text>
+      <Text style={styles.department}>{detailStudent.department}</Text>
+      <Text style={styles.idBadge}>ID: {detailStudent.studentId}</Text>
 
       <View style={styles.divider} />
 
       {/* Bio */}
       <Text style={styles.sectionLabel}>About</Text>
-      <Text style={styles.bio}>{student.bio}</Text>
+      <Text style={styles.bio}>{detailStudent.bio}</Text>
 
       {/* Skills */}
       <Text style={styles.sectionLabel}>Skills</Text>
       <View style={styles.skillsRow}>
-        {student.skills.map((skill, index) => (
+        {detailStudent.skills.map((skill, index) => (
           <View key={index} style={styles.skillBadge}>
             <Text style={styles.skillText}>{skill}</Text>
           </View>
