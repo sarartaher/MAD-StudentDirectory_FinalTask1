@@ -156,6 +156,26 @@ app.delete("/students/:id", (req, res) => {
   res.status(204).send(); // 204 No Content — nothing to return
 });
 
+// PATCH /students/:id — update student information
+
+app.patch("/students/:id", (req, res) => {
+  const id = req.params.id;
+  const studentIndex = students.findIndex((s) => s.id === id);
+
+  if (studentIndex === -1) {
+    return res.status(404).json({
+      error: "Student not found",
+    });
+  }
+
+  students[studentIndex] = {
+    ...students[studentIndex],
+    ...req.body,
+  };
+
+  res.json(students[studentIndex]);
+});
+
 // ── Start ───────────────────────────────────────────────
 const PORT = 3000;
 app.listen(PORT, () => {

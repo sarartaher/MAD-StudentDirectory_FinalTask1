@@ -1,14 +1,14 @@
-// components/student-detail.tsx
-
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
-import { useEffect, useState } from "react";
+
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
 import { api } from "../services/api";
@@ -19,72 +19,163 @@ interface StudentDetailProps {
 }
 
 export default function StudentDetail({ student }: StudentDetailProps) {
-  // Week 5: dispatch is available from the global context
   const { dispatch } = useStudents();
 
   const [detailStudent, setDetailStudent] = useState<Student>(student);
+  const [bio, setBio] = useState(student.bio);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
+  // Load the latest student details from the server
   useEffect(() => {
     const fetchStudent = async () => {
       try {
         const response = await api.get<Student>(`/students/${student.id}`);
 
         setDetailStudent(response.data);
+        setBio(response.data.bio);
       } catch (error) {
-        showAlert(
-          "Error",
-          "Could not load student details. Is the server running?",
-        );
+        showAlert("Error", "Could not load student details.");
       }
     };
 
     fetchStudent();
   }, [student.id]);
 
+  // Save updated bio to the server
+  const handleSaveBio = async () => {
+    if (!bio.trim()) {
+      showAlert("Error", "Bio cannot be empty.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      const response = await api.patch<Student>(`/students/${student.id}`, {
+        bio: bio.trim(),
+      });
+
+      // Update local component state
+      setDetailStudent(response.data);
+      setBio(response.data.bio);
+
+      // Update global students state
+      dispatch({
+        type: "UPDATE_STUDENT",
+        payload: response.data,
+      });
+
+      setIsEditing(false);
+
+      showAlert("Success", "Student bio updated successfully.");
+    } catch (error: any) {
+      console.log("UPDATE BIO ERROR:", error);
+      console.log("ERROR RESPONSE:", error.response?.data);
+      console.log("ERROR STATUS:", error.response?.status);
+
+      showAlert(
+        "Error",
+        error.response?.data?.error || error.message || "Could not update bio.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Cancel editing
+  const handleCancelEdit = () => {
+    setBio(detailStudent.bio);
+    setIsEditing(false);
+  };
+
+  // Delete student
   const removeStudent = async () => {
     try {
       await api.delete(`/students/${student.id}`);
-      // Only remove from context after the server confirms
-      dispatch({ type: "REMOVE_STUDENT", payload: student.id });
+
+      dispatch({
+        type: "REMOVE_STUDENT",
+        payload: student.id,
+      });
     } catch {
       showAlert("Error", "Could not remove student. Is the server running?");
     }
   };
 
-  // Ask for confirmation, then remove the student from the global list.
-  // Alert.alert does nothing in the web browser, so on web we use the
-  // browser's own confirm dialog instead.
   const handleRemove = () => {
-    const message = `Remove ${student.name} from the directory?`;
+    const message = `Remove ${detailStudent.name} from the directory?`;
 
     if (Platform.OS === "web") {
-      if (window.confirm(message)) {
-        removeStudent();
-      }
+      if (window.confirm(message)) removeStudent();
       return;
     }
 
     Alert.alert("Remove Student", message, [
       { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: removeStudent },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: removeStudent,
+      },
     ]);
   };
 
   return (
     <View style={styles.card}>
-      {/* Header row: name + department */}
       <Text style={styles.name}>{detailStudent.name}</Text>
       <Text style={styles.department}>{detailStudent.department}</Text>
       <Text style={styles.idBadge}>ID: {detailStudent.studentId}</Text>
 
       <View style={styles.divider} />
 
-      {/* Bio */}
       <Text style={styles.sectionLabel}>About</Text>
-      <Text style={styles.bio}>{detailStudent.bio}</Text>
 
-      {/* Skills */}
+      {isEditing ? (
+        <View>
+          <TextInput
+            style={styles.bioInput}
+            value={bio}
+            onChangeText={setBio}
+            multiline
+            placeholder="Enter student bio..."
+          />
+
+          <View style={styles.editActions}>
+            <Pressable
+              style={styles.saveButton}
+              onPress={handleSaveBio}
+              disabled={isSaving}
+            >
+              <Text style={styles.saveText}>
+                {isSaving ? "Saving..." : "Save Bio"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.cancelButton}
+              onPress={handleCancelEdit}
+              disabled={isSaving}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <View>
+          <Text style={styles.bio}>{detailStudent.bio}</Text>
+
+          <Pressable
+            style={styles.editButton}
+            onPress={() => setIsEditing(true)}
+          >
+            <Text style={styles.editText}>Edit Bio</Text>
+          </Pressable>
+        </View>
+      )}
+
       <Text style={styles.sectionLabel}>Skills</Text>
+
       <View style={styles.skillsRow}>
         {detailStudent.skills.map((skill, index) => (
           <View key={index} style={styles.skillBadge}>
@@ -93,7 +184,6 @@ export default function StudentDetail({ student }: StudentDetailProps) {
         ))}
       </View>
 
-      {/* Week 5: remove this student from the directory */}
       <Pressable style={styles.removeButton} onPress={handleRemove}>
         <Text style={styles.removeText}>Remove from Directory</Text>
       </Pressable>
@@ -183,6 +273,58 @@ const styles = StyleSheet.create({
   removeText: {
     color: "#EF4444",
     fontSize: 13,
+    fontWeight: "600",
+  },
+
+  bioInput: {
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 100,
+    textAlignVertical: "top",
+    fontSize: 14,
+    marginBottom: 12,
+  },
+
+  editActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 16,
+  },
+
+  editButton: {
+    backgroundColor: "#eff6ff",
+    padding: 10,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginTop: 10,
+  },
+
+  editText: {
+    color: "#2563eb",
+    fontWeight: "600",
+  },
+
+  saveButton: {
+    backgroundColor: "#2563eb",
+    padding: 12,
+    borderRadius: 8,
+  },
+
+  saveText: {
+    color: "#ffffff",
+    fontWeight: "600",
+  },
+
+  cancelButton: {
+    backgroundColor: "#e5e7eb",
+    padding: 12,
+    borderRadius: 8,
+  },
+
+  cancelText: {
+    color: "#374151",
     fontWeight: "600",
   },
 });
