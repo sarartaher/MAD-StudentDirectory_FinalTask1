@@ -13,7 +13,7 @@ import { showAlert } from "../services/alert";
 
 interface LocationFieldProps {
   value: string; // e.g. "Dhaka, Bangladesh" (empty until detected)
-  onChange: (location: string) => void;
+  onChange: (location: string, latitude: number, longitude: number) => void;
 }
 
 export default function LocationField({ value, onChange }: LocationFieldProps) {
@@ -59,7 +59,7 @@ export default function LocationField({ value, onChange }: LocationFieldProps) {
       } catch {
         // Reverse geocoding is not available in the web browser
       }
-      onChange(label);
+      onChange(label, latitude, longitude);
     } catch {
       showAlert("Error", "Could not get your location. Is location turned on?");
     } finally {

@@ -1,7 +1,8 @@
 // components/add-student-form.tsx
 
+import { scanResult } from "@/services/scan-result";
 import { router, useFocusEffect } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -120,6 +121,14 @@ export default function AddStudentForm() {
     setErrors(newErrors);
   }, [formData]);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (scanResult.id) {
+        setStudentId(scanResult.id);
+        scanResult.id = "";
+      }
+    }, []),
+  );
   // Derived value — not state, computed fresh every render
   const isFormValid =
     Object.keys(errors).length === 0 &&
@@ -216,6 +225,12 @@ export default function AddStudentForm() {
         autoCapitalize="none"
         error={getFieldError("studentId")}
       />
+      <Pressable
+        onPress={() => router.push("/scan")}
+        style={{ marginBottom: 20 }}
+      >
+        <Text style={{ color: "#0D9488", fontWeight: "700" }}>📷 Scan ID</Text>
+      </Pressable>
 
       <FormField
         label="Department"
