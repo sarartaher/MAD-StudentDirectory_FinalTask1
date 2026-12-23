@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -124,6 +125,19 @@ export default function StudentDetail({ student }: StudentDetailProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{detailStudent.name}</Text>
+      {student.latitude != null && student.longitude != null && (
+        <Pressable
+          onPress={() =>
+            Linking.openURL(
+              `https://www.google.com/maps/search/?api=1&query=${student.latitude},${student.longitude}`,
+            )
+          }
+        >
+          <Text style={{ color: "#0D9488", fontWeight: "700" }}>
+            Open in Maps
+          </Text>
+        </Pressable>
+      )}
       <Text style={styles.department}>{student.department}</Text>
       {student.location ? (
         <Text style={styles.location}>📍 {student.location}</Text>

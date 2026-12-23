@@ -9,6 +9,8 @@ export interface Student {
   skills: string[];
   avatarUrl: string;
   location?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export const STUDENTS: Student[] = [

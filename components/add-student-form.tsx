@@ -97,6 +97,10 @@ export default function AddStudentForm() {
 
   const [photo, setPhoto] = useState<string | null>(null);
   const [location, setLocation] = useState("");
+  const [coords, setCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
 
   // Generic field updater — one function handles all 5 fields
   const updateField = (field: keyof FormData, value: string) => {
@@ -172,6 +176,8 @@ export default function AddStudentForm() {
           .filter((s) => s.length > 0),
         avatarUrl: photo ?? undefined,
         location: location || undefined,
+        latitude: coords?.latitude,
+        longitude: coords?.longitude,
       })
       .then(({ data }) => {
         if (cancelled) return;
@@ -241,7 +247,13 @@ export default function AddStudentForm() {
         placeholder="e.g. Computer Science"
         error={getFieldError("department")}
       />
-      <LocationField value={location} onChange={setLocation} />
+      <LocationField
+        value={location}
+        onChange={(label, latitude, longitude) => {
+          setLocation(label);
+          setCoords({ latitude, longitude });
+        }}
+      />
 
       <FormField
         label="Bio"
