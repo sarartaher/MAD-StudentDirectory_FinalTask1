@@ -11,9 +11,11 @@ import {
 } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
-import FormField from "./form-field";
-import { api } from "../services/api";
 import { showAlert } from "../services/alert";
+import { api } from "../services/api";
+import FormField from "./form-field";
+import PhotoCapture from "./photo-capture";
+import LocationField from "./location-field";
 
 // Shape of the form's own state — note skillsText is a single
 // string here; it gets split into an array only on submit.
@@ -92,6 +94,9 @@ export default function AddStudentForm() {
   // Boolean flag used purely to trigger the submit effect below
   const [submitTrigger, setSubmitTrigger] = useState(false);
 
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
+
   // Generic field updater — one function handles all 5 fields
   const updateField = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -156,6 +161,8 @@ export default function AddStudentForm() {
           .split(",")
           .map((s) => s.trim())
           .filter((s) => s.length > 0),
+        avatarUrl: photo ?? undefined,
+        location: location || undefined,
       })
       .then(({ data }) => {
         if (cancelled) return;
@@ -188,7 +195,7 @@ export default function AddStudentForm() {
       <Text style={styles.subheading}>
         Fill in your details below to add yourself to StudentDirectory.
       </Text>
-
+      <PhotoCapture value={photo} onChange={setPhoto} />
       <FormField
         label="Full Name"
         value={formData.name}
@@ -219,6 +226,7 @@ export default function AddStudentForm() {
         placeholder="e.g. Computer Science"
         error={getFieldError("department")}
       />
+      <LocationField value={location} onChange={setLocation} />
 
       <FormField
         label="Bio"

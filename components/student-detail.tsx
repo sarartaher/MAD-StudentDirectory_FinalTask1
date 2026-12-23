@@ -11,8 +11,8 @@ import {
 
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
-import { api } from "../services/api";
 import { showAlert } from "../services/alert";
+import { api } from "../services/api";
 
 interface StudentDetailProps {
   student: Student;
@@ -124,7 +124,11 @@ export default function StudentDetail({ student }: StudentDetailProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{detailStudent.name}</Text>
-      <Text style={styles.department}>{detailStudent.department}</Text>
+      <Text style={styles.department}>{student.department}</Text>
+      {student.location ? (
+        <Text style={styles.location}>📍 {student.location}</Text>
+      ) : null}
+
       <Text style={styles.idBadge}>ID: {detailStudent.studentId}</Text>
 
       <View style={styles.divider} />
@@ -327,4 +331,5 @@ const styles = StyleSheet.create({
     color: "#374151",
     fontWeight: "600",
   },
+  location: { fontSize: 13, color: "#64748B", marginTop: 4 },
 });
