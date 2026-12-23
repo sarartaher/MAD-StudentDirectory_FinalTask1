@@ -1,10 +1,12 @@
 // components/photo-capture.tsx
 
 import { CameraView, useCameraPermissions } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +18,21 @@ interface PhotoCaptureProps {
   value: string | null; // the current photo as a data URI, or null
   onChange: (photo: string | null) => void;
 }
+
+const pickPhoto = async () => {
+  // open the gallery and wait for the user
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 0.2, // small file size
+    base64: true, // give the image as text
+  });
+
+  // if the user closed the gallery, do nothing
+  if (result.canceled) return;
+
+  // otherwise show the chosen photo
+  onChange(`data:image/jpeg;base64,${result.assets[0].base64}`);
+};
 
 export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
   // The standard permission hook pattern: [status, requestFunction].
@@ -112,12 +129,26 @@ export default function PhotoCapture({ value, onChange }: PhotoCaptureProps) {
         )}
         <View style={styles.column}>
           <Pressable
+            style={[styles.button, styles.secondary]}
+            onPress={pickPhoto}
+          >
+            <Text style={styles.secondaryText}>Choose from Library</Text>
+          </Pressable>
+          <Pressable
             style={[styles.button, styles.primary]}
             onPress={openCamera}
           >
             <Text style={styles.primaryText}>
               {value ? "Retake Photo" : "Take Photo"}
             </Text>
+            {permission?.canAskAgain === false && !permission.granted && (
+              <Pressable
+                style={[styles.button, styles.secondary]}
+                onPress={() => Linking.openSettings()}
+              >
+                <Text style={styles.secondaryText}>Open Settings</Text>
+              </Pressable>
+            )}
           </Pressable>
           {value && (
             <Pressable

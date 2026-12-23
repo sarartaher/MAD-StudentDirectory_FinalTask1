@@ -1,6 +1,6 @@
 // components/add-student-form.tsx
 
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,8 +14,8 @@ import { Student } from "../data/students";
 import { showAlert } from "../services/alert";
 import { api } from "../services/api";
 import FormField from "./form-field";
-import PhotoCapture from "./photo-capture";
 import LocationField from "./location-field";
+import PhotoCapture from "./photo-capture";
 
 // Shape of the form's own state — note skillsText is a single
 // string here; it gets split into an array only on submit.
